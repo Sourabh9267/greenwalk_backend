@@ -23,11 +23,24 @@ const userSchema = new mongoose.Schema({
     required: [true, 'Please provide a password'],
     minlength: 6,
   },
+  // This role is for app permissions (user vs. admin)
   role: {
     type: String,
     enum: ['user', 'admin'],
     default: 'user',
   },
+  // --- NEW FIELDS FOR PROFESSIONAL CONTEXT ---
+  professionalIndustry: {
+    type: String,
+    trim: true,
+    default: 'other_professions' // A safe default
+  },
+  professionalRole: {
+    type: String,
+    trim: true,
+    default: 'project_manager' // A safe default
+  },
+  // --- END OF NEW FIELDS ---
   wantsDailyReminder: {
     type: Boolean,
     default: true,
@@ -37,22 +50,20 @@ const userSchema = new mongoose.Schema({
     default: null,
   },
 }, {
-  timestamps: true, // Adds createdAt and updatedAt fields
+  timestamps: true,
 });
 
-// Middleware: Hash password before saving the user document
+// Middleware: Hash password before saving
 userSchema.pre('save', async function (next) {
-  // Only run this function if password was actually modified
   if (!this.isModified('password')) {
     return next();
   }
-  // Hash the password with cost of 12
   const salt = await bcrypt.genSalt(10);
   this.password = await bcrypt.hash(this.password, salt);
   next();
 });
 
-// Instance Method: To compare entered password with the hashed password in the database
+// Method: To compare entered password
 userSchema.methods.matchPassword = async function (enteredPassword) {
   return await bcrypt.compare(enteredPassword, this.password);
 };

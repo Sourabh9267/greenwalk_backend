@@ -1,39 +1,40 @@
 const User = require('../models/User');
 const jwt = require('jsonwebtoken');
 
-// Helper function to generate a JWT
 const generateToken = (id) => {
   return jwt.sign({ id }, process.env.JWT_SECRET, {
-    expiresIn: '30d', // Token expires in 30 days
+    expiresIn: '30d',
   });
 };
 
-// --- Signup Controller ---
 exports.signup = async (req, res) => {
-  const { username, email, password } = req.body;
+  // Destructure all potential fields from the request body
+  const { username, email, password, professionalIndustry, professionalRole } = req.body;
 
   try {
-    // Check if user already exists
     const userExists = await User.findOne({ email });
     if (userExists) {
       return res.status(400).json({ message: 'User with this email already exists' });
     }
 
-    // Create a new user
+    // Create a new user with all the provided fields
     const user = await User.create({
       username,
       email,
       password,
+      professionalIndustry, // This will be saved if provided
+      professionalRole,     // This will be saved if provided
     });
 
     if (user) {
-      // Send back token and user info (without password)
       res.status(201).json({
         token: generateToken(user._id),
         user: {
           id: user._id,
           username: user.username,
           email: user.email,
+          professionalIndustry: user.professionalIndustry,
+          professionalRole: user.professionalRole
         },
       });
     } else {
@@ -45,15 +46,12 @@ exports.signup = async (req, res) => {
   }
 };
 
-// --- Login Controller ---
 exports.login = async (req, res) => {
   const { email, password } = req.body;
 
   try {
-    // Check if user exists
     const user = await User.findOne({ email });
 
-    // Check if user exists AND password matches
     if (user && (await user.matchPassword(password))) {
       res.json({
         token: generateToken(user._id),
@@ -61,6 +59,8 @@ exports.login = async (req, res) => {
           id: user._id,
           username: user.username,
           email: user.email,
+          professionalIndustry: user.professionalIndustry,
+          professionalRole: user.professionalRole
         },
       });
     } else {
